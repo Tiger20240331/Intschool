@@ -1,0 +1,6 @@
+workbench-config.json
+__pycache__/
+*.pyc
+attendance/
+*.log
+.DS_Store

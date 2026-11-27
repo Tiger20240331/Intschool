@@ -1,0 +1,4 @@
+- insert:
+    - id: intschool-teacher-workbench-skill
+      name: 'intschool-teacher-workbench-skill'
+      config: {}

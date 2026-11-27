@@ -1,0 +1,49 @@
+{
+  "name": "intschool-teacher-workbench-skill",
+  "version": "0.1.0",
+  "description": "IntSchool+ teacher workbench: a local bilingual timetable, attendance, gradebook and intervention dashboard built from a teacher's own IntSchool and Radar exports.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills",
+    "kit",
+    "locale",
+    "docs",
+    "icon.svg",
+    "icon-180.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "skill",
+    "education",
+    "teacher",
+    "intschool",
+    "attendance",
+    "gradebook",
+    "timetable",
+    "workbench"
+  ],
+  "author": "Taoyong Qu",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tiger20240331/Intschool",
+    "directory": "teacher-workbench-skill"
+  },
+  "homepage": "https://github.com/Tiger20240331/Intschool/tree/main/teacher-workbench-skill"
+}

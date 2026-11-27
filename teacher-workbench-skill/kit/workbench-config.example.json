@@ -1,0 +1,42 @@
+{
+  "docsRoot": "/path/to/teaching-documents",
+  "workbuddyRoot": "/path/to/Workbuddy",
+  "radarRoot": "/path/to/Radar_Kit",
+  "workRoot": "/path/to/work",
+  "timetableIcs": "/path/to/Workbuddy/Teacher_2026-2027_Classes.ics",
+  "classMeans": "/path/to/Radar_Kit/data/class_means.json",
+  "phase2": "/path/to/Radar_Kit/data/phase2.json",
+  "brief": "/path/to/work/brief/latest.json",
+  "earlyWarning": "/path/to/work/reports/early_warning.json",
+  "studentLog": "/path/to/work/reports/student_log_entries.csv",
+  "intschoolToken": "/path/to/Radar_Kit/token.txt",
+  "attendanceDir": "/path/to/Workbuddy/attendance",
+  "radarReport": "/path/to/Radar_Kit/output/Radar.html",
+  "enableAppSync": false,
+  "courseIds": {
+    "G6 General Sciences ECP": 20598,
+    "G7 Biology CPA": 20619,
+    "G8 Biology CPA": 20661,
+    "G9Main Chemistry IG-0620 Y1": 20446,
+    "Chemistry IG-0620.Y (3)": 20521
+  },
+  "courses": {
+    "G6 General Sciences ECP": ["g6", "G6 Science", "G6 General Science_ECP"],
+    "G7 Biology CPA": ["g7", "G7 Biology", "G7 Biology_CPA"],
+    "G8 Biology CPA": ["g8", "G8 Biology", "G8 Biology_CPA"],
+    "G9Main Chemistry IG-0620 Y1": ["g9a", "G9 Main Chem", "G9 IG Chemistry_Main_2 Year"],
+    "Chemistry IG-0620.Y (3)": ["g9b", "Chem Y(3)", "G9 IG Chemistry_Main_2 Year"]
+  },
+  "special": {
+    "PE - Co-ed Table Tennis": ["pe", "PE · Table tennis"],
+    "G7 Advisory - Teacher": ["adv", "G7 Advisory"],
+    "Science Department Meeting": ["meeting", "Science Dept"]
+  },
+  "scopeFiles": {
+    "g6": ["/path/to/G6 General Science_ECP/Academic documents_2026-27/26-27 HC Course Scope and Sequence_G6 General science.xlsx", "ECP"],
+    "g7": ["/path/to/G7 Biology_CPA/Academic documents_2026-27/26-27 HC Course Scope and Sequence_G7 Biology.xlsx", "CPA"],
+    "g8": ["/path/to/G8 Biology_CPA/Academic documents_2026-27/26-27 HC Course Scope and Sequence_G8 Biology.xlsx", "CPA"],
+    "g9a": ["/path/to/G9 IG Chemistry_Main_2 Year/iGCSE Chem G9 2year 26-27 Course Scope and Sequence.xlsx", "Sheet1"],
+    "g9b": ["/path/to/G9 IG Chemistry_Main_2 Year/iGCSE Chem G9 2year 26-27 Course Scope and Sequence.xlsx", "Sheet1"]
+  }
+}

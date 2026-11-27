@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "IntSchool+ 教师工作台",
+    "description": "用你自己的 IntSchool 与 Radar 导出，搭建并运行本地双语教师工作台。",
+    "detail": "docs/DETAIL.md"
+  }
+}

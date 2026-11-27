@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "IntSchool+ teacher workbench",
+    "description": "Build and run a local bilingual teacher workbench from your own IntSchool and Radar exports.",
+    "detail": "docs/DETAIL.md"
+  }
+}
