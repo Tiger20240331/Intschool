@@ -1186,13 +1186,13 @@ function prepFor(l){
     if (key && WPREP_EN[key]) return WPREP_EN[key];
     // A real timetable entry has no exported 5E. Generate it from the real
     // topic instead of reusing another class's demo plan.
-    if (l.real) return autoPrepEn(l.title || 'this lesson');
+    if (l.real || (window.__REAL_MODE__ && l.title)) return autoPrepEn(l.title || 'this lesson');
     return PREP_EN[l.cls] || PREP_EN[l.id] || PREP_EN.g7;
   }
   if (l.prep) return l.prep;
   if (l.id && LPREP[l.id]) return LPREP[l.id];
   if (key && WPREP[key]) return WPREP[key];
-  if (l.real) return autoPrep(l.title || '本节课');
+  if (l.real || (window.__REAL_MODE__ && l.title)) return autoPrep(l.title || '本节课');
   return PREP[l.cls] || PREP[l.id] || PREP.g7;
 }
 
@@ -3260,6 +3260,8 @@ function openTopicEditor(l, cls, title, dayKey, time){
       // the edit came from a week cell, change only that day/time slot.
       if (!l && dayKey){
         (TEMPLATE[dayKey]||[]).forEach(x=>{ if(x[0]===time && x[1]===cid && x[2]===oldTitle) x[2]=nt; });
+      } else if (l && l.date && TEMPLATE[l.date]){
+        (TEMPLATE[l.date]||[]).forEach(x=>{ if(x[1]===cid && x[2]===oldTitle) x[2]=nt; });
       } else {
         Object.values(TEMPLATE).forEach(list=>list.forEach(x=>{ if(x[1]===cid && x[2]===oldTitle) x[2]=nt; }));
       }

@@ -1,6 +1,6 @@
 {
   "name": "intschool-teacher-workbench-skill",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "IntSchool+ teacher workbench: a local bilingual timetable, attendance, gradebook and intervention dashboard built from a teacher's own IntSchool and Radar exports.",
   "type": "module",
   "main": "index.js",
