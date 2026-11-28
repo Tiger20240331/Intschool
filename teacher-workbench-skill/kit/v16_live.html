@@ -1879,18 +1879,17 @@ function phasesENFallback(p){
    plan (l.plan) is only used for suggested minutes; it is demo content and must
    never overwrite a teacher's edit. */
 function prepPhases(l, pp){
-  const plan = (l && l.plan) || {};
-  const em = Array.isArray(plan.engage) ? plan.engage.reduce((a,b)=>a+(b.m||0),0) : 0;
-  const mins = k => (plan[k] && plan[k].m) ? plan[k].m+'′' : '';
+  // No minutes: the class-level plan timings belong to a different lesson and
+  // would look authoritative next to a newly written topic.
   const rows = [
-    ['ENGAGE','引入','Engage', pp.engage, em?em+'′':''],
-    ['EXPLORE','探究','Explore', pp.explore, mins('explore')],
-    ['EXPLAIN','讲解','Explain', pp.explain, mins('explain')],
-    ['ELABORATE','迁移','Elaborate', pp.elaborate, mins('elaborate')],
-    ['EVALUATE','评估','Evaluate', pp.eval, mins('evaluate')]
+    ['ENGAGE','引入','Engage', pp.engage],
+    ['EXPLORE','探究','Explore', pp.explore],
+    ['EXPLAIN','讲解','Explain', pp.explain],
+    ['ELABORATE','迁移','Elaborate', pp.elaborate],
+    ['EVALUATE','评估','Evaluate', pp.eval]
   ];
-  return rows.map(([k,zh,en,body,min])=>`<div class="phase">
-    <div class="ph"><span class="k">${k}</span><b>${LANG==='en'?en:zh}</b>${min?`<span class="m">${min}</span>`:''}</div>
+  return rows.map(([k,zh,en,body])=>`<div class="phase">
+    <div class="ph"><span class="k">${k}</span><b>${LANG==='en'?en:zh}</b></div>
     <div class="p1">${esc(String(body||'').trim() || '—')}</div>
   </div>`).join('');
 }
