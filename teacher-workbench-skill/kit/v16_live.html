@@ -1184,11 +1184,15 @@ function prepFor(l){
     if (l.prep_en) return l.prep_en;
     if (l.id && LPREP_EN[l.id]) return LPREP_EN[l.id];
     if (key && WPREP_EN[key]) return WPREP_EN[key];
+    // A real timetable entry has no exported 5E. Generate it from the real
+    // topic instead of reusing another class's demo plan.
+    if (l.real) return autoPrepEn(l.title || 'this lesson');
     return PREP_EN[l.cls] || PREP_EN[l.id] || PREP_EN.g7;
   }
   if (l.prep) return l.prep;
   if (l.id && LPREP[l.id]) return LPREP[l.id];
   if (key && WPREP[key]) return WPREP[key];
+  if (l.real) return autoPrep(l.title || '本节课');
   return PREP[l.cls] || PREP[l.id] || PREP.g7;
 }
 
@@ -1870,6 +1874,26 @@ function phasesENFallback(p){
   ];
   return rows.map(([k,z,d])=>`<div class="phase"><div class="ph"><span class="k">${k}</span><b>${z}</b></div><div class="p1">${esc(d)}</div></div>`).join('');
 }
+/* The 5E body for a REAL timetable entry always comes from the editable prep
+   object, so changing the topic and saving is immediately visible. The course
+   plan (l.plan) is only used for suggested minutes; it is demo content and must
+   never overwrite a teacher's edit. */
+function prepPhases(l, pp){
+  const plan = (l && l.plan) || {};
+  const em = Array.isArray(plan.engage) ? plan.engage.reduce((a,b)=>a+(b.m||0),0) : 0;
+  const mins = k => (plan[k] && plan[k].m) ? plan[k].m+'′' : '';
+  const rows = [
+    ['ENGAGE','引入','Engage', pp.engage, em?em+'′':''],
+    ['EXPLORE','探究','Explore', pp.explore, mins('explore')],
+    ['EXPLAIN','讲解','Explain', pp.explain, mins('explain')],
+    ['ELABORATE','迁移','Elaborate', pp.elaborate, mins('elaborate')],
+    ['EVALUATE','评估','Evaluate', pp.eval, mins('evaluate')]
+  ];
+  return rows.map(([k,zh,en,body,min])=>`<div class="phase">
+    <div class="ph"><span class="k">${k}</span><b>${LANG==='en'?en:zh}</b>${min?`<span class="m">${min}</span>`:''}</div>
+    <div class="p1">${esc(String(body||'').trim() || '—')}</div>
+  </div>`).join('');
+}
 function realLessonBody(l){
   const c=BY[l.id]; const tasks=l.tasks||[]; const roster=l.roster||[];
   return `<div>
@@ -1945,15 +1969,15 @@ function lessonBody(l){
       <div class="ph"><span class="k">5E</span><b>${esc(l.unit || 'Course plan')}</b><span class="m">${esc(l.weekLabel || '')}</span></div>
       <div class="p1"><b>${esc(l.topic)}</b></div>
       <div class="p1">${esc(l.objective || '')}</div>
-      <div class="note">Topic and objective from the real Scope &amp; Sequence. The 5E steps below are the course-plan template (the ICS export has no lesson-step field).</div>
+      <div class="note">Topic and objective come from the real Scope &amp; Sequence. The 5E below is editable — click the topic title and choose “Rewrite 5E” to regenerate it from a new topic.</div>
     </div>` : '';
   return `<div>
     ${planIntro}
-    ${LANG==='en' ? phasesEN(pp,l) : `${phaseHTML('E1', l.plan.engage, pp.engage)}
+    ${l.real ? prepPhases(l, pp) : (LANG==='en' ? phasesEN(pp,l) : `${phaseHTML('E1', l.plan.engage, pp.engage)}
     ${phaseHTML('E2', l.plan.explore, pp.explore)}
     ${phaseHTML('E3', l.plan.explain, pp.explain)}
     ${phaseHTML('E4', l.plan.elaborate, pp.elaborate)}
-    ${phaseHTML('E5', l.plan.evaluate, pp.eval)}`}
+    ${phaseHTML('E5', l.plan.evaluate, pp.eval)}`)}
   </div>
   <div>
     <div class="side-sec" style="margin-top:0;border-top:0;padding-top:0">
@@ -3126,31 +3150,55 @@ function openAtt(name, cls, title){
 }
 
 function autoPrepEn(title){
+  const t = title || 'this lesson';
+  const lab = /lab|practical|experiment|dissect|microscop|observ|titrat|weigh|measur|prepare/i.test(t);
+  const calc = /calculat|mole|equation|formula|concentrat|rate|ratio|percent|graph/i.test(t);
   return {
-    engage:`Start with a ${title} scenario: predict what happens and why before any explanation.`,
-    explore:`Pairs complete the task and record two pieces of evidence; give steps, not conclusions.`,
-    explain:`Move phenomenon → concept → term for ${title}; ask students to restate it in one sentence.`,
-    elaborate:`Transfer ${title} to a new context: does the conclusion still hold if a condition changes?`,
-    eval:`3-question exit ticket: identify, explain, transfer; ask two students to justify.`,
-    lab:`Prepare the ${title} demo/group kit; check it 10 minutes before class.`
+    engage:`Show one concrete ${t} phenomenon or data set (image, 30-second clip, or two numbers). Students write “I notice… I think… because…”, then compare reasons with a partner. Do not confirm the answer yet.`,
+    explore: lab
+      ? `In pairs, complete the key ${t} procedure: state the safety point, collect two comparable observations or measurements, and name the variable you changed.`
+      : calc
+      ? `Students attempt two typical ${t} questions alone, then use the worked-step card to locate the exact sticking point: formula, substitution, or unit.`
+      : `Students work through three escalating ${t} questions using the textbook or resource cards; underline the evidence for each answer.`,
+    explain:`Build the explanation in four moves — phenomenon → concept → term → model/equation. Pause after each move and ask one student to restate it in their own words.`,
+    elaborate:`Change one condition (scale, concentration, temperature, organism, or audience) and ask whether the ${t} conclusion still holds; require a because…so… reason.`,
+    eval:`Three-question exit ticket on ${t}: identify, explain, transfer. Ask two students to justify; note the most common error for next lesson.`,
+    lab: lab
+      ? `Set out the ${t} group kit and safety sheet; run the critical step once 10 minutes before class.`
+      : `Prepare the ${t} board or slides plus a one-page step card; check worked answers and units.`
   };
 }
 function autoPrep(title){
+  const t = title || '本节课';
+  const lab = /实验|实操|观察|显微镜|装片|解剖|滴定|称量|测量|制备/.test(t);
+  const calc = /计算|摩尔|方程式|公式|浓度|速率|比例|百分|图像|图表/.test(t);
   return {
-    engage:`用“${title}”相关的情境先让学生预测：你认为会发生什么？为什么？`,
-    explore:`两人一组操作/观察，记录 2 条证据；教师只给步骤卡，不先讲结论。`,
-    explain:`用“现象 → 概念 → 术语”的顺序讲清 ${title}，并让学生用一句话复述。`,
-    elaborate:`换一个新情境迁移 ${title}：如果条件改变，结论还成立吗？`,
-    eval:`3 题 exit ticket：1 题识别、1 题解释、1 题迁移；抽 2 人说理由。`,
-    lab:`按 ${title} 准备演示/分组器材；课前 10 分钟检查可用性。`
+    engage:`出示一个与“${t}”直接相关的现象或数据（1 张图、30 秒视频或 2 个数字）。学生先写“我观察到…我猜…因为…”，再和同桌交换理由；教师先不公布答案。`,
+    explore: lab
+      ? `两人一组完成“${t}”的关键操作：先说明安全点，再记录 2 组可比较的现象或数据，并写清改变了哪个变量。`
+      : calc
+      ? `学生先独立做 2 道“${t}”典型题，再用步骤卡定位卡点：是公式、代入还是单位出错。`
+      : `学生借助教材或资料卡完成“${t}”的 3 个递进问题，并在原文中划出每个答案的证据。`,
+    explain:`按“现象 → 概念 → 术语 → 模型/公式”四步讲清“${t}”；每讲完一步停 30 秒，请 1 名学生用自己的话复述。`,
+    elaborate:`改变一个条件（尺度、浓度、温度、对象或受众），让学生判断“${t}”的结论是否仍成立，并用“因为…所以…”说明理由。`,
+    eval:`围绕“${t}”做 3 题 exit ticket：1 题识别、1 题解释、1 题迁移；抽 2 名学生说理由，记录最典型的错误。`,
+    lab: lab
+      ? `按“${t}”准备分组器材与安全提示；课前 10 分钟把关键步骤试做一次。`
+      : `准备“${t}”的板书或幻灯片和 1 页步骤卡；核对例题答案与单位。`
   };
 }
 function openTopicEditor(l, cls, title, dayKey, time){
   const c = l ? BY[l.id] : BY[cls];
-  const p = l ? prepFor(l) : prepFor({cls});
   const t = title || (l?titleOf(l):tt(''));
+  const p = l ? prepFor(l) : prepFor({cls, title:t});
+  // Today's lesson arrives without day/time, so fall back to its own slot;
+  // otherwise the save would post an empty time and never persist.
+  const timeVal = time || (l && l.time) || '';
+  const dateVal = dayKey || (l && l.date) || null;
+  const wasEdited = !!(l && l.prepEdited);
+  const defMode = wasEdited ? 'preserve' : 'rewrite';
   openModal('Edit topic / 5E · '+(c?c.short:''), `
-    <div class="hint" style="margin-bottom:8px">Changing the topic updates today and the 7-day grid; “Rewrite 5E” generates fuller explanations.</div>
+    <div class="hint" style="margin-bottom:8px">Saving updates this lesson in Today and in the 5-day grid. “Rewrite 5E” regenerates all five phases from the new topic; “Preserve my edits” keeps the text you typed.</div>
     <label>Topic</label><input id="tpTitle" value="${esc(t)}">
     <div class="grid2">
       <div><label>Engage</label><textarea id="tpEngage" style="min-height:58px">${esc(p.engage)}</textarea></div>
@@ -3162,35 +3210,52 @@ function openTopicEditor(l, cls, title, dayKey, time){
     </div>
     <label>Evaluate</label><textarea id="tpEval" style="min-height:44px">${esc(p.eval)}</textarea>
     <label>实验准备</label><input id="tpLab" value="${esc(p.lab)}">
-    <label style="margin-top:6px">AI 5E rewrite</label>
-    <select id="tpMode"><option value="fill" ${l?"selected":""}>Only fill blanks</option><option value="preserve">Preserve my edits</option><option value="rewrite" ${l?"":"selected"}>Rewrite all</option></select>
-  `, `<span class="hint">Applies immediately</span><span style="flex:1"></span>
+    <label style="margin-top:6px">5E rewrite mode</label>
+    <select id="tpMode">
+      <option value="rewrite" ${defMode==='rewrite'?'selected':''}>Rewrite 5E from topic (recommended)</option>
+      <option value="preserve" ${defMode==='preserve'?'selected':''}>Preserve my edits</option>
+      <option value="fill">Only fill blanks</option>
+    </select>
+  `, `<span class="hint">Saved on this workbench</span><span style="flex:1"></span>
       <button class="btn sm" data-close="1">取消</button>
       <button class="btn sm" id="tpRewrite">Rewrite 5E from topic</button>
       <button class="btn sm primary" id="tpSave">保存</button>`, ()=>{
     $('#tpRewrite').onclick = ()=>{
-      const a = autoPrep($('#tpTitle').value || t);
+      const a = LANG==='en' ? autoPrepEn($('#tpTitle').value || t) : autoPrep($('#tpTitle').value || t);
       $('#tpEngage').value=a.engage; $('#tpExplore').value=a.explore; $('#tpExplain').value=a.explain;
       $('#tpElaborate').value=a.elaborate; $('#tpEval').value=a.eval; $('#tpLab').value=a.lab;
       toast('已Rewrite 5E from topic');
     };
     $('#tpSave').onclick = ()=>{
       const nt = $('#tpTitle').value.trim(); if(!nt){ toast('先填主题'); return; }
+      const keys = ['engage','explore','explain','elaborate','eval','lab'];
       let np = {engage:$('#tpEngage').value, explore:$('#tpExplore').value, explain:$('#tpExplain').value,
         elaborate:$('#tpElaborate').value, eval:$('#tpEval').value, lab:$('#tpLab').value};
-      const mode = $('#tpMode')?.value || 'fill';
+      const mode = $('#tpMode')?.value || 'rewrite';
       const auto = LANG==='en' ? autoPrepEn(nt) : autoPrep(nt);
+      const oldTitle = l ? l.title : t;
+      const cid = l ? l.id : cls;
+      // Detect an untouched auto/template 5E so a topic edit can refresh it
+      // even when the teacher did not press “Rewrite 5E”.
+      const untouched = keys.every(k=>String(np[k]||'').trim()===String(p[k]||'').trim());
+      const oldAuto = LANG==='en' ? autoPrepEn(oldTitle) : autoPrep(oldTitle);
+      const wasTemplate = keys.every(k=>String(p[k]||'').trim()===String(oldAuto[k]||'').trim());
       if (mode==='rewrite') np = auto;
       else if (mode==='fill'){ Object.keys(auto).forEach(k=>{ if(!String(np[k]||'').trim()) np[k]=auto[k]; }); }
-      const cid = l ? l.id : cls;
-      const oldTitle = l ? l.title : t;
+      else if (untouched && wasTemplate) np = auto;   // preserve manual text, refresh a template
       if (LANG==='en'){
-        if (l){ l.title_en=nt; l.prep_en=np; LPREP_EN[l.id]=np; WPREP_EN[l.id+':'+nt]=np; }
-        else { WPREP_EN[cid+':'+oldTitle]=np; WPREP_EN[cid+':'+nt]=np; }
+        if (l){ l.title_en=nt; l.prep_en=np; if(!l.prep) l.prep=autoPrep(nt); LPREP_EN[l.id]=np; }
+        WPREP_EN[cid+':'+oldTitle]=np; WPREP_EN[cid+':'+nt]=np;
       } else {
-        if (l){ l.title=nt; l.prep=np; LPREP[l.id]=np; WPREP[l.id+':'+nt]=np; }
-        else { WPREP[cid+':'+oldTitle]=np; WPREP[cid+':'+nt]=np; }
+        if (l){ l.title=nt; l.prep=np; if(!l.prep_en) l.prep_en=autoPrepEn(nt); LPREP[l.id]=np; }
+        WPREP[cid+':'+oldTitle]=np; WPREP[cid+':'+nt]=np;
       }
+      if (l) l.prepEdited = true;
+      // A week-cell edit must also update the matching Today lesson (and vice
+      // versa) so the 5E you just wrote is the one you see everywhere.
+      const twin = LESSONS.find(x=>x.real && x!==l && x.id===cid && x.time===timeVal &&
+        (x.title===oldTitle || x.title===t));
+      if (twin){ if(LANG==='en'){ twin.title_en=nt; twin.prep_en=np; } else { twin.title=nt; twin.prep=np; } twin.prepEdited=true; }
       // Update the actual grid data so the new topic survives re-render. When
       // the edit came from a week cell, change only that day/time slot.
       if (!l && dayKey){
@@ -3198,7 +3263,13 @@ function openTopicEditor(l, cls, title, dayKey, time){
       } else {
         Object.values(TEMPLATE).forEach(list=>list.forEach(x=>{ if(x[1]===cid && x[2]===oldTitle) x[2]=nt; }));
       }
-      closeModal(); renderToday(); renderWeek(); toast('已更新主题与 5E');
+      // Persist the override so a page reload keeps the revised topic and 5E.
+      fetch('/api/topic',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({date:dateVal,time:timeVal,cls:cid,title:nt,oldTitle,
+          prep:np, prepEn:(LANG==='en'?np:null), titleEn:(LANG==='en'?nt:null)})})
+        .then(r=>r.json()).then(j=>{ if(j && j.ok===false) toast('已更新，但保存失败：'+j.error); })
+        .catch(()=>toast('已更新，但未能连接本地服务器'));
+      closeModal(); renderToday(); renderWeek(); toast('已更新主题与 5E · 已保存');
     };
   });
 }
@@ -3247,7 +3318,12 @@ document.addEventListener('click', e=>{
     return;
   }
   const ew = t.closest('[data-edit-week]');
-  if (ew){ openTopicEditor(null, ew.dataset.editWeek, ew.dataset.editTitle, ew.dataset.daykey, ew.dataset.time); return; }
+  if (ew){
+    const cid=ew.dataset.editWeek, dk=ew.dataset.daykey, tm=ew.dataset.time;
+    const l=LESSONS.find(x=>x.real && x.id===cid && x.time===tm && (!dk || x.date===dk));
+    openTopicEditor(l||null, cid, ew.dataset.editTitle, dk, tm);
+    return;
+  }
   const pm = t.closest('[data-perm]');
   if (pm){ const c=pm.dataset.perm; PERM[c] = PERM[c]==='rw'?'ro':'rw'; renderCoursePanel(); toast('IntSchool 权限：'+(PERM[c]==='rw'?'可写':'只读')); return; }
   const na = t.closest('[data-newassign]');
@@ -4156,6 +4232,7 @@ function applyReal(d){
     return {id:e.cls, date:d.today.scheduleDate||d.today.date, time:e.time, end:e.end, state:'later', real:true,
       special, title:e.title||sc.short||meta.short, sub:`${e.time}–${e.end} · ${e.location||''}`, sub_en:`${e.time}–${e.end} · ${e.location||''}`,
       unit:e.unit||sc.unit||'', topic:e.topic||sc.topic||'', objective:e.objective||sc.objective||'',
+      prep:e.prep||null, prep_en:e.prep_en||null, prepEdited:!!e.prepEdited,
       weekLabel:sc.week?('Week '+sc.week):'', roster:ROSTERS[e.cls]||[], tasks,
       plan:special?null:(PLAN_FOR[e.cls]||null), lab:special?{state:'—',items:[],note:''}:(LAB_BY[e.cls]||{state:'Not synced',items:[],note:''}),
       task:special?null:task, reflect:'', homework:''};
@@ -4163,6 +4240,12 @@ function applyReal(d){
   DAYS=(d.week||[]).map(w=>({key:w.key,d:w.date,wd:w.wd,iso:w.iso}));
   TEMPLATE={};
   (d.week||[]).forEach(w=>{ TEMPLATE[w.key]=(w.events||[]).map(e=>[e.time,e.cls,e.title,BY[e.cls]?'ok':'sp',e.topic||'',e.objective||'',e.unit||'',e.assessments||'']); });
+  // Carry saved 5E overrides into the week grid so a hover / single-day card
+  // shows the same text as the Today panel.
+  (d.week||[]).forEach(w=>(w.events||[]).forEach(e=>{
+    if(e.prep) WPREP[e.cls+':'+e.title]=e.prep;
+    if(e.prep_en) WPREP_EN[e.cls+':'+e.title]=e.prep_en;
+  }));
   RISKS=(d.risks||[]).filter(r=>r.cls&&BY[r.cls]).map(r=>({name:r.name,cls:r.cls,flag:r.flag||'Alert',why:r.why||'',sev:r.sev||2,detail:r.why||'',source:r.source||'',src:r.source||'',isNew:false}));
   GOLD=(d.celebrations||[]).filter(r=>r.cls&&BY[r.cls]).map(r=>({name:r.name,cls:r.cls,flag:r.flag||'Celebration',why:r.why||'',detail:r.why||'',points:r.points||1,pts:r.points||1,source:r.source||'',src:r.source||'',isNew:false}));
   COURSE_TASKS={};

@@ -598,6 +598,42 @@ def event_for(e, d):
     return None
 
 ATT_DIR = ATTENDANCE_DIR
+TOPICS = APP_DIR / "topic_overrides.json"
+
+def load_topics():
+    try:
+        d=json.loads(TOPICS.read_text())
+        return d if isinstance(d,dict) else {}
+    except Exception:
+        return {}
+
+def save_topics(d):
+    tmp=TOPICS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d,ensure_ascii=False,indent=1))
+    os.replace(tmp,TOPICS)
+    _cache["data"]=None
+
+def topic_override(day, rec):
+    """Apply a teacher's saved topic/5E edit to one timetable event."""
+    ov=load_topics().get(f"{day}|{rec['time']}|{rec['cls']}")
+    if not ov: return rec
+    out=dict(rec)
+    if ov.get("title"): out["title"]=ov["title"]
+    if ov.get("title_en"): out["title_en"]=ov["title_en"]
+    if ov.get("prep"): out["prep"]=ov["prep"]; out["prepEdited"]=True
+    if ov.get("prep_en"): out["prep_en"]=ov["prep_en"]
+    return out
+
+def _clean_prep(p):
+    keys=("engage","explore","explain","elaborate","eval","lab")
+    if not isinstance(p,dict): raise ValueError("prep must be an object")
+    out={}
+    for k in keys:
+        v=p.get(k)
+        if v is None: continue
+        if not isinstance(v,str): raise ValueError(f"prep.{k} must be text")
+        out[k]=v[:4000]
+    return out
 
 def attendance_path(day):
     return ATT_DIR/(str(day)+".json")
@@ -686,14 +722,14 @@ def build(week_start=None):
         events=[]
         for e in by_date.get(d,[]):
             rec=event_for(e,d)
-            if rec: events.append(rec)
+            if rec: events.append(topic_override(key,rec))
         events.sort(key=lambda x:(x["time"],x["cls"]))
         week.append({"key":key,"date":d.strftime("%m/%d"),"wd":d.strftime("%a"),
                      "iso":d.isocalendar()[1],"events":events})
     today_events=[]
     for e in by_date.get(schedule_day,[]):
         rec=event_for(e,schedule_day)
-        if rec: today_events.append(rec)
+        if rec: today_events.append(topic_override(schedule_day.isoformat(),rec))
     today_events.sort(key=lambda x:(x["time"],x["cls"]))
     tasks,rosters=load_phase2()
     means=load_means()
@@ -748,7 +784,7 @@ def build(week_start=None):
 
 def get_data(force=False, week_start=None):
     with _lock:
-        key=(week_start, int(time.time()//300), mtime(ATT_DIR), tuple(mtime(p) for p in [ICS,MEANS,PHASE2,BRIEF,EW,LOGS,MESSAGES,INT_TOKEN]+[p for p,_ in SCOPE_FILES.values()]))
+        key=(week_start, int(time.time()//300), mtime(ATT_DIR), mtime(TOPICS), tuple(mtime(p) for p in [ICS,MEANS,PHASE2,BRIEF,EW,LOGS,MESSAGES,INT_TOKEN]+[p for p,_ in SCOPE_FILES.values()]))
         if not force and _cache["data"] is not None and _cache["key"]==key:
             return _cache["data"], True
         data=build(week_start)
@@ -801,20 +837,42 @@ class H(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         u=urllib.parse.urlparse(self.path)
-        if u.path!="/api/attendance":
-            self.send_error(404); return
         try:
             n=int(self.headers.get("Content-Length","0") or 0)
             payload=json.loads(self.rfile.read(n).decode("utf-8") or "{}")
-            day=payload.get("date") or datetime.date.today().isoformat()
-            datetime.date.fromisoformat(day)
-            cls=str(payload.get("cls",""))
-            valid={cid for cid,_,_ in COURSES.values()}|{"study"}
-            if cls not in valid: raise ValueError("unknown class")
-            records=payload.get("records")
-            if not isinstance(records,dict): raise ValueError("records must be an object")
-            save_attendance(day,cls,records)
-            body=json.dumps({"ok":True,"date":day,"cls":cls,"n":len(records)},ensure_ascii=False).encode()
+            valid_cls={cid for cid,_,_ in COURSES.values()}|{"study"}
+            if u.path=="/api/attendance":
+                day=payload.get("date") or datetime.date.today().isoformat()
+                datetime.date.fromisoformat(day)
+                cls=str(payload.get("cls",""))
+                if cls not in valid_cls: raise ValueError("unknown class")
+                records=payload.get("records")
+                if not isinstance(records,dict): raise ValueError("records must be an object")
+                save_attendance(day,cls,records)
+                out={"ok":True,"date":day,"cls":cls,"n":len(records)}
+            elif u.path=="/api/topic":
+                day=str(payload.get("date") or "")
+                datetime.date.fromisoformat(day)
+                tm=str(payload.get("time") or "")
+                if not re.fullmatch(r"\d{2}:\d{2}",tm): raise ValueError("unknown lesson time")
+                cls=str(payload.get("cls") or "")
+                if cls not in valid_cls: raise ValueError("unknown class")
+                title=str(payload.get("title") or "").strip()
+                if not title or len(title)>250: raise ValueError("topic must be 1-250 characters")
+                prep=_clean_prep(payload.get("prep") or {})
+                prep_en=_clean_prep(payload["prepEn"]) if payload.get("prepEn") else None
+                title_en=str(payload.get("titleEn") or "")[:250] or None
+                store=load_topics()
+                key=f"{day}|{tm}|{cls}"
+                rec={"title":title,"prep":prep}
+                if prep_en: rec["prep_en"]=prep_en
+                if title_en: rec["title_en"]=title_en
+                store[key]=rec
+                save_topics(store)
+                out={"ok":True,"date":day,"time":tm,"cls":cls}
+            else:
+                self.send_error(404); return
+            body=json.dumps(out,ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type","application/json; charset=utf-8")
             self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(body)))
             self.end_headers(); self.wfile.write(body); return

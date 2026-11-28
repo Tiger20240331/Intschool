@@ -4,3 +4,4 @@ __pycache__/
 attendance/
 *.log
 .DS_Store
+topic_overrides.json
