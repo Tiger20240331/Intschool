@@ -31,6 +31,24 @@ whenToUse: "Use when someone asks for a radar report card, student profile, week
 - **家长版**：隐藏同伴对比与教师工具。
 - **数据质量提示**：成绩册缺分比例高时提示，缺交只按近 7 天计。
 
+## 自动刷新（每个工作日一次）
+
+插件随 DSH 一起运行，每 5 分钟自检一次；满足条件时在后台跑 `collect.py` + `render_radar.py`：
+
+- 只在 **周一至周五**，每天最多一次；
+- **DSH 打开满 10 分钟**之后才开始考虑；
+- 用户**空闲**才跑（系统空闲 ≥2 分钟）；如果 DSH 已开着超过 90 分钟仍一直忙，也会跑一次，保证当天不漏；
+- 报告位置以 `~/.radar-kit`（一行路径）为准，没有该文件时用插件自带的 `kit/`；
+- `kit/config.json` 里写 `"auto_refresh": false` 可关闭。
+
+手动检查 / 立刻刷新：
+
+```bash
+bash {{KIT_DIR}}/tools/auto_refresh.sh --status   # 看今天是否已刷新、DSH 开了多久、空闲几秒
+bash {{KIT_DIR}}/tools/auto_refresh.sh --force    # 立即刷新（忽略所有条件）
+tail -5 {{KIT_DIR}}/data/auto_refresh.log         # 最近发生了什么
+```
+
 ## 工具位置
 
 本技能自带工具包，位于：

@@ -35,6 +35,22 @@ parent (`kit/tools/make_invites.py`) is the only way to decrypt it. Reproduce it
 The bundle registers the skill `radar-on-intschool` and its kit. No DSH dependency is declared:
 the plugin only reads its own files at activation.
 
+## Refresh
+
+The plugin keeps the report current by itself: once on a working day, roughly ten minutes after
+DeepSeek Harness starts and while the machine is idle, it runs the collector and renderer in the
+background. State lives in `kit/data/auto_refresh.log`, and `~/.radar-kit` (one line, a path) tells
+the plugin which kit to refresh when the bundle and the working kit are different folders.
+
+Force it any time:
+
+```bash
+bash kit/tools/auto_refresh.sh --status
+bash kit/tools/auto_refresh.sh --force
+```
+
+Set `"auto_refresh": false` in `kit/config.json` to switch it off.
+
 ## Use
 
 Ask the agent for a radar report card, a weekly follow-up list, a class heat map or parent-meeting

@@ -7,3 +7,6 @@ kit/indexnow.key
 kit/invites.json
 kit/invites.csv
 kit/invites_email.txt
+kit/data/.auto_refresh_date
+kit/data/.auto_refresh.lock/
+kit/data/auto_refresh.log
